@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Estadísticas | Acompañamiento Docente +25</title>
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #f4f7fc;
+            font-family: 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+            padding: 2rem 1.5rem;
+            color: #1e2a3e;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* encabezado */
+        .header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .header h1 {
+            font-size: 1.8rem;
+            font-weight: 600;
+            background: linear-gradient(135deg, #1e4b6e, #2c7a4d);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            letter-spacing: -0.3px;
+        }
+
+        .header p {
+            color: #2c3e50;
+            margin-top: 0.5rem;
+            font-size: 1rem;
+            border-bottom: 2px solid #cbd5e1;
+            display: inline-block;
+            padding-bottom: 0.3rem;
+        }
+
+        .badge-total {
+            background: #1e4b6e;
+            color: white;
+            border-radius: 40px;
+            padding: 0.3rem 1rem;
+            font-weight: 600;
+            display: inline-block;
+            margin-top: 0.8rem;
+            font-size: 0.9rem;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+        }
+
+        /* tarjetas de métricas rápidas */
+        .kpi-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1.2rem;
+            justify-content: center;
+            margin-bottom: 2.5rem;
+        }
+
+        .kpi-card {
+            background: white;
+            border-radius: 1.5rem;
+            padding: 1rem 1.8rem;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.03), 0 2px 4px rgba(0, 0, 0, 0.05);
+            text-align: center;
+            min-width: 130px;
+            transition: transform 0.2s ease;
+            border: 1px solid #e2edf2;
+        }
+
+        .kpi-card:hover {
+            transform: translateY(-3px);
+        }
+
+        .kpi-number {
+            font-size: 2.2rem;
+            font-weight: 800;
+            color: #1f5e3a;
+            line-height: 1.2;
+        }
+
+        .kpi-label {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #4a627a;
+            font-weight: 500;
+        }
+
+        .kpi-sub {
+            font-size: 0.75rem;
+            color: #6c8db0;
+            margin-top: 4px;
+        }
+
+        /* cuadrícula de gráficos */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+            gap: 1.8rem;
+            margin-bottom: 2rem;
+        }
+
+        .chart-card {
+            background: white;
+            border-radius: 1.5rem;
+            padding: 1.2rem 1rem 1rem 1rem;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 4px 6px rgba(0, 0, 0, 0.02);
+            transition: box-shadow 0.2s;
+            border: 1px solid #e9f0f5;
+        }
+
+        .chart-card h3 {
+            font-size: 1.3rem;
+            font-weight: 600;
+            margin-bottom: 0.4rem;
+            padding-left: 0.5rem;
+            border-left: 5px solid #2c7a4d;
+            color: #1e2f3d;
+        }
+
+        .chart-sub {
+            font-size: 0.75rem;
+            color: #5e7e9e;
+            margin-bottom: 1rem;
+            padding-left: 0.5rem;
+        }
+
+        .canvas-wrapper {
+            position: relative;
+            margin: 0 auto;
+            width: 100%;
+            min-height: 300px;
+        }
+
+        canvas {
+            max-height: 320px;
+            width: 100%;
+        }
+
+        .footer-note {
+            text-align: center;
+            font-size: 0.75rem;
+            color: #5e7b9c;
+            border-top: 1px solid #d4e2ec;
+            padding-top: 1.8rem;
+            margin-top: 1rem;
+        }
+
+        /* responsive: en móviles las tarjetas se adaptan */
+        @media (max-width: 780px) {
+            body {
+                padding: 1.2rem;
+            }
+
+            .charts-grid {
+                grid-template-columns: 1fr;
+                gap: 1.2rem;
+            }
+
+            .kpi-card {
+                padding: 0.7rem 1rem;
+                min-width: 110px;
+            }
+
+            .kpi-number {
+                font-size: 1.8rem;
+            }
+
+            .chart-card h3 {
+                font-size: 1.1rem;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .kpi-grid {
+                gap: 0.8rem;
+            }
+
+            .kpi-label {
+                font-size: 0.7rem;
+            }
+        }
+
+        /* colores personalizados y tooltips */
+        .attribution {
+            font-size: 0.7rem;
+            margin-top: 0.5rem;
+            color: #7d9bc2;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📊 Acompañamiento Docente</h1>
+            <p>Mayores de 25 años sin secundaria · Ley 24.521 · Decreto 2759/11</p>
+            <div class="badge-total">🎓 Total de interesados: 57 inscripciones</div>
+        </div>
+
+        <!-- Tarjetas resumen (KPIs) -->
+        <div class="kpi-grid">
+            <div class="kpi-card">
+                <div class="kpi-number">57</div>
+                <div class="kpi-label">Inscriptos</div>
+                <div class="kpi-sub">100% del padrón</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-number">31.8</div>
+                <div class="kpi-label">Edad promedio</div>
+                <div class="kpi-sub">mediana: 31 · rango 24-48</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-number">46</div>
+                <div class="kpi-label">👩 Mujeres</div>
+                <div class="kpi-sub">80.7% del total</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-number">11</div>
+                <div class="kpi-label">👨 Varones</div>
+                <div class="kpi-sub">19.3%</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-number">34</div>
+                <div class="kpi-label">Disponibilidad TOTAL</div>
+                <div class="kpi-sub">59.6% horario completo</div>
+            </div>
+        </div>
+
+        <!-- Gráficos principales (distintos tipos) -->
+        <div class="charts-grid">
+            <!-- CARRERAS DE INTERÉS (Pie) -->
+            <div class="chart-card">
+                <h3>🎯 Carreras de interés</h3>
+                <div class="chart-sub">* 60 menciones totales (3 personas con doble interés)</div>
+                <div class="canvas-wrapper">
+                    <canvas id="careerChart" width="500" height="350" style="max-width:100%; height:auto;"></canvas>
+                </div>
+                <div class="attribution">Enfermería lidera con 53.3% de las preferencias</div>
+            </div>
+
+            <!-- DISPONIBILIDAD HORARIA (Gráfico de barras) -->
+            <div class="chart-card">
+                <h3>⏰ Disponibilidad horaria</h3>
+                <div class="chart-sub">Rango completo, siesta, noche, turnos combinados</div>
+                <div class="canvas-wrapper">
+                    <canvas id="availabilityChart" width="500" height="350"
+                        style="max-width:100%; height:auto;"></canvas>
+                </div>
+                <div class="attribution">"Total" → franja completa · 34 interesados</div>
+            </div>
+
+            <!-- DISTRIBUCIÓN ETARIA (Barras) -->
+            <div class="chart-card">
+                <h3>📆 Edad por rangos</h3>
+                <div class="chart-sub">Basado en 56 registros (1 dato faltante en DNI)</div>
+                <div class="canvas-wrapper">
+                    <canvas id="ageChart" width="500" height="350" style="max-width:100%; height:auto;"></canvas>
+                </div>
+                <div class="attribution">Mayor concentración entre 20 y 29 años → 55.4%</div>
+            </div>
+
+            <!-- GÉNERO (Dona / Pie) -->
+            <div class="chart-card">
+                <h3>⚧ Distribución por género</h3>
+                <div class="chart-sub">Mujeres: 80.7% · Varones: 19.3%</div>
+                <div class="canvas-wrapper">
+                    <canvas id="genderChart" width="500" height="350" style="max-width:100%; height:auto;"></canvas>
+                </div>
+                <div class="attribution">Participación mayoritariamente femenina</div>
+            </div>
+        </div>
+
+        <!-- Sección extra: datos estadísticos complementarios -->
+        <div
+            style="display: flex; flex-wrap: wrap; gap: 1rem; justify-content: space-between; background: #eef3f8; border-radius: 1.5rem; padding: 1.2rem 1.5rem; margin-top: 1.2rem;">
+            <div><strong>📌 Edad mínima:</strong> 24 años</div>
+            <div><strong>📌 Edad máxima:</strong> 48 años</div>
+            <div><strong>📌 Media aritmética:</strong> 31.8 años</div>
+            <div><strong>📌 Mediana:</strong> 31 años</div>
+            <div><strong>📌 Doble interés:</strong> 3 casos (Historia/Física, Física/Enfermería, Lengua/Enfermería)
+            </div>
+        </div>
+
+        <div class="footer-note">
+            📄 Fuente: Listado definitivo de interesados (57 inscripciones) – Proyecto acompañamiento docente |
+            Estadísticas elaboradas en base al padrón oficial.<br>
+            🧮 Los porcentajes de carreras se calculan sobre 60 menciones (algunos inscriptos señalaron dos carreras).
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            // Datos provenientes del análisis del PDF (estadísticas generadas previamente)
+
+            // 1. Carreras (menciones) - gráfico de torta
+            const careerLabels = ['Enfermería', 'Lengua y Literatura', 'Historia', 'Física', 'No sabe aún'];
+            const careerData = [32, 10, 6, 6, 6];   // 32+10+6+6+6 = 60 menciones
+            const careerColors = ['#2c7a4d', '#4f9da6', '#e68a2e', '#9b59b6', '#95a5a6'];
+
+            // 2. Disponibilidad horaria (barras) - orden lógico
+            const availLabels = ['Total', 'Siesta/Noche', 'Noche', 'Siesta', 'Mañana', 'Mañana/Noche', 'Mañana/Siesta'];
+            const availData = [34, 8, 7, 4, 2, 1, 1];
+            const availColors = '#3b82b6';
+
+            // 3. Edad por rangos (barras)
+            const ageLabels = ['20 - 29 años', '30 - 39 años', '40 - 49 años'];
+            const ageData = [31, 19, 6];
+            const ageColors = '#e67e22';
+
+            // 4. Género (pie)
+            const genderLabels = ['Mujeres', 'Varones'];
+            const genderData = [46, 11];
+            const genderColors = ['#e84393', '#3498db'];
+
+            // ----- Creación de gráficos con Chart.js -----
+
+            // Gráfico de torta - Carreras
+            const careerCtx = document.getElementById('careerChart').getContext('2d');
+            new Chart(careerCtx, {
+                type: 'pie',
+                data: {
+                    labels: careerLabels,
+                    datasets: [{
+                        data: careerData,
+                        backgroundColor: careerColors,
+                        borderWidth: 0,
+                        hoverOffset: 8,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: { position: 'bottom', labels: { font: { size: 12 }, boxWidth: 12 } },
+                        tooltip: { callbacks: { label: (ctx) => `${ctx.label}: ${ctx.raw} menciones (${((ctx.raw / 60) * 100).toFixed(1)}%)` } }
+                    },
+                    layout: { padding: 10 }
+                }
+            });
+
+            // Gráfico de barras - Disponibilidad horaria
+            const availCtx = document.getElementById('availabilityChart').getContext('2d');
+            new Chart(availCtx, {
+                type: 'bar',
+                data: {
+                    labels: availLabels,
+                    datasets: [{
+                        label: 'Cantidad de interesados',
+                        data: availData,
+                        backgroundColor: '#4299c1',
+                        borderRadius: 8,
+                        barPercentage: 0.7,
+                        categoryPercentage: 0.8,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: { callbacks: { label: (ctx) => `${ctx.raw} personas (${((ctx.raw / 57) * 100).toFixed(1)}%)` } }
+                    },
+                    scales: {
+                        y: { beginAtZero: true, title: { display: true, text: 'N° de inscriptos', font: { weight: 'bold' } }, grid: { color: '#e2e8f0' } },
+                        x: { ticks: { autoSkip: false, maxRotation: 25, minRotation: 20 }, title: { display: true, text: 'Franja horaria', font: { weight: 'bold' } } }
+                    }
+                }
+            });
+
+            // Gráfico de barras - Distribución etaria
+            const ageCtx = document.getElementById('ageChart').getContext('2d');
+            new Chart(ageCtx, {
+                type: 'bar',
+                data: {
+                    labels: ageLabels,
+                    datasets: [{
+                        label: 'Cantidad de personas',
+                        data: ageData,
+                        backgroundColor: '#f39c12',
+                        borderRadius: 8,
+                        barPercentage: 0.65,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        tooltip: { callbacks: { label: (ctx) => `${ctx.raw} inscriptos (${((ctx.raw / 56) * 100).toFixed(1)}% sobre 56 con edad registrada)` } },
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: { beginAtZero: true, title: { display: true, text: 'Frecuencia', font: { weight: 'bold' } }, grid: { color: '#e9eef3' } },
+                        x: { title: { display: true, text: 'Rango etario', font: { weight: 'bold' } } }
+                    }
+                }
+            });
+
+            // Gráfico de torta - Género
+            const genderCtx = document.getElementById('genderChart').getContext('2d');
+            new Chart(genderCtx, {
+                type: 'doughnut',   // estilo dona, más moderno pero igual readable (también es gráfico circular)
+                data: {
+                    labels: genderLabels,
+                    datasets: [{
+                        data: genderData,
+                        backgroundColor: genderColors,
+                        borderWidth: 0,
+                        cutout: '50%',
+                        hoverOffset: 8,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: { position: 'bottom', labels: { font: { size: 13 } } },
+                        tooltip: { callbacks: { label: (ctx) => `${ctx.label}: ${ctx.raw} (${((ctx.raw / 57) * 100).toFixed(1)}%)` } }
+                    },
+                    layout: { padding: 8 }
+                }
+            });
+
+            // Podemos agregar una pequeña mejora opcional: título flotante, pero ya está completo
+            // Se asegura de que todos los gráficos sean nítidos y responsive
+        })();
+    </script>
+</body>
+
+</html>
